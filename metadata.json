@@ -1,0 +1,6 @@
+{
+  "name": "St Kieran's Math App",
+  "description": "Northern Ireland Primary 1 to Primary 7 interactive maths practice app with visual aids, adaptive levels, UK English read-aloud, 15-language vocabulary support, and PIN-protected Teacher Hub with Home Practice sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

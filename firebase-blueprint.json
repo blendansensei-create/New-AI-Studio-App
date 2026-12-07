@@ -1,0 +1,308 @@
+{
+  "entities": {
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Private teacher account configuration including hashed 4-digit Teacher Hub PIN and school display metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "pinHash": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "schoolName", "pinHash", "createdAt", "updatedAt"]
+    },
+    "PupilProfile": {
+      "title": "PupilProfile",
+      "description": "Classroom pupil profile with Northern Ireland year group, adaptive levels, mastery scores, stars, badges, and 6-character Home Practice join code.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "yearGroup": {
+          "type": "string",
+          "enum": ["P1", "P2", "P3", "P4", "P5", "P6", "P7"]
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["none", "ga", "ja", "pl", "lt", "uk", "ar", "pt", "ro", "ur", "zh", "es", "fr", "bg", "sk", "tet"]
+        },
+        "joinCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-HJ-NP-Z2-9]{6}$"
+        },
+        "totalStars": {
+          "type": "integer"
+        },
+        "currentStreak": {
+          "type": "integer"
+        },
+        "bestStreak": {
+          "type": "integer"
+        },
+        "totalAttempted": {
+          "type": "integer"
+        },
+        "totalCorrect": {
+          "type": "integer"
+        },
+        "unlockedLevels": {
+          "type": "object"
+        },
+        "adaptiveLevels": {
+          "type": "object"
+        },
+        "strandMastery": {
+          "type": "object"
+        },
+        "badges": {
+          "type": "array"
+        },
+        "lastPractisedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "teacherId",
+        "firstName",
+        "yearGroup",
+        "preferredLanguage",
+        "joinCode",
+        "totalStars",
+        "currentStreak",
+        "bestStreak",
+        "totalAttempted",
+        "totalCorrect",
+        "unlockedLevels",
+        "adaptiveLevels",
+        "strandMastery",
+        "badges",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PracticeLog": {
+      "title": "PracticeLog",
+      "description": "Completed classroom or home maths practice session record linked to a specific pupil.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pupilId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "strand": {
+          "type": "string",
+          "enum": ["number", "measures", "shape_space", "handling_data", "mixed"]
+        },
+        "yearGroup": {
+          "type": "string",
+          "enum": ["P1", "P2", "P3", "P4", "P5", "P6", "P7"]
+        },
+        "levelReached": {
+          "type": "integer"
+        },
+        "questionsAttempted": {
+          "type": "integer"
+        },
+        "questionsCorrect": {
+          "type": "integer"
+        },
+        "starsEarned": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["classroom", "home"]
+        },
+        "languageUsed": {
+          "type": "string",
+          "enum": ["none", "ga", "ja", "pl", "lt", "uk", "ar", "pt", "ro", "ur", "zh", "es", "fr", "bg", "sk", "tet"]
+        },
+        "completedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "pupilId",
+        "teacherId",
+        "strand",
+        "yearGroup",
+        "levelReached",
+        "questionsAttempted",
+        "questionsCorrect",
+        "starsEarned",
+        "source",
+        "languageUsed",
+        "completedAtIso",
+        "createdAt"
+      ]
+    },
+    "JoinCodeEntry": {
+      "title": "JoinCodeEntry",
+      "description": "Exact-lookup 6-character code mapping to a single pupil for parent home-device linking without exposing class rosters.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-HJ-NP-Z2-9]{6}$"
+        },
+        "pupilId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "yearGroup": {
+          "type": "string",
+          "enum": ["P1", "P2", "P3", "P4", "P5", "P6", "P7"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "pupilId", "teacherId", "firstName", "yearGroup", "active", "createdAt"]
+    },
+    "ParentLink": {
+      "title": "ParentLink",
+      "description": "Verified parent-to-pupil link created after presenting a valid 6-character Pupil Join Code.",
+      "type": "object",
+      "properties": {
+        "parentUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pupilId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "joinCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-HJ-NP-Z2-9]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["parentUid", "pupilId", "teacherId", "joinCode", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/TeacherProfile" },
+      "description": "Private teacher profile and hashed Teacher Hub PIN."
+    },
+    "/pupils/{pupilId}": {
+      "schema": { "$ref": "#/entities/PupilProfile" },
+      "description": "Teacher-managed pupil progress records with tiered parent update access."
+    },
+    "/pupils/{pupilId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/PracticeLog" },
+      "description": "Practice session history logs for classroom and synced home study."
+    },
+    "/joinCodes/{code}": {
+      "schema": { "$ref": "#/entities/JoinCodeEntry" },
+      "description": "Non-listable exact-match 6-character Pupil Join Codes."
+    },
+    "/parentLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/ParentLink" },
+      "description": "Deterministic parentUid_pupilId link records granting isolated home access to a single child."
+    }
+  }
+}

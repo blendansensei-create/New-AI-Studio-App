@@ -1,0 +1,379 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HARDENED PRIMITIVES
+    // =========================================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidJoinCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-HJ-NP-Z2-9]{6}$');
+    }
+
+    function isValidYearGroup(yg) {
+      return yg in ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
+    }
+
+    function isValidLanguage(lang) {
+      return lang in [
+        'none', 'ga', 'ja', 'pl', 'lt', 'uk', 'ar', 'pt', 'ro',
+        'ur', 'zh', 'es', 'fr', 'bg', 'sk', 'tet'
+      ];
+    }
+
+    function isValidStrand(strand) {
+      return strand in ['number', 'measures', 'shape_space', 'handling_data', 'mixed'];
+    }
+
+    function isValidLevel(lvl) {
+      return lvl is int && lvl >= 1 && lvl <= 5;
+    }
+
+    function isValidMasteryScore(val) {
+      return val is int && val >= 0 && val <= 100;
+    }
+
+    function isValidStrandLevelsMap(m) {
+      return m is map
+        && m.keys().hasAll(['number', 'measures', 'shape_space', 'handling_data'])
+        && m.keys().hasOnly(['number', 'measures', 'shape_space', 'handling_data'])
+        && isValidLevel(m.number)
+        && isValidLevel(m.measures)
+        && isValidLevel(m.shape_space)
+        && isValidLevel(m.handling_data);
+    }
+
+    function isValidStrandMasteryMap(m) {
+      return m is map
+        && m.keys().hasAll(['number', 'measures', 'shape_space', 'handling_data'])
+        && m.keys().hasOnly(['number', 'measures', 'shape_space', 'handling_data'])
+        && isValidMasteryScore(m.number)
+        && isValidMasteryScore(m.measures)
+        && isValidMasteryScore(m.shape_space)
+        && isValidMasteryScore(m.handling_data);
+    }
+
+    function isValidBadgesList(badges) {
+      return badges is list
+        && badges.size() <= 20
+        && (badges.size() == 0 || (badges[0] is string && badges[0].size() >= 1 && badges[0].size() <= 40));
+    }
+
+    function isLinkedParent(pupilId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/parentLinks/$(request.auth.uid + '_' + pupilId));
+    }
+
+    // =========================================================================
+    // ENTITY VALIDATION BLUEPRINTS (ANTI-UPDATE-GAP)
+    // =========================================================================
+    function isValidTeacherProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'schoolName', 'pinHash', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'schoolName', 'pinHash', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() <= 160
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 100
+        && data.pinHash is string && data.pinHash.size() >= 8 && data.pinHash.size() <= 128 && data.pinHash.matches('^[a-f0-9]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPupilProfile(data) {
+      return data.keys().hasAll([
+          'id', 'teacherId', 'firstName', 'yearGroup', 'preferredLanguage', 'joinCode',
+          'totalStars', 'currentStreak', 'bestStreak', 'totalAttempted', 'totalCorrect',
+          'unlockedLevels', 'adaptiveLevels', 'strandMastery', 'badges', 'lastPractisedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'teacherId', 'firstName', 'yearGroup', 'preferredLanguage', 'joinCode',
+          'totalStars', 'currentStreak', 'bestStreak', 'totalAttempted', 'totalCorrect',
+          'unlockedLevels', 'adaptiveLevels', 'strandMastery', 'badges', 'lastPractisedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.teacherId)
+        && data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 40
+        && isValidYearGroup(data.yearGroup)
+        && isValidLanguage(data.preferredLanguage)
+        && isValidJoinCode(data.joinCode)
+        && data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 1000000
+        && data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 100000
+        && data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 100000
+        && data.totalAttempted is int && data.totalAttempted >= 0 && data.totalAttempted <= 1000000
+        && data.totalCorrect is int && data.totalCorrect >= 0 && data.totalCorrect <= data.totalAttempted
+        && isValidStrandLevelsMap(data.unlockedLevels)
+        && isValidStrandLevelsMap(data.adaptiveLevels)
+        && isValidStrandMasteryMap(data.strandMastery)
+        && isValidBadgesList(data.badges)
+        && data.lastPractisedAt is string && data.lastPractisedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPracticeLog(data) {
+      return data.keys().hasAll([
+          'id', 'pupilId', 'teacherId', 'strand', 'yearGroup', 'levelReached',
+          'questionsAttempted', 'questionsCorrect', 'starsEarned', 'source',
+          'languageUsed', 'completedAtIso', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'pupilId', 'teacherId', 'strand', 'yearGroup', 'levelReached',
+          'questionsAttempted', 'questionsCorrect', 'starsEarned', 'source',
+          'languageUsed', 'completedAtIso', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.pupilId)
+        && isValidId(data.teacherId)
+        && isValidStrand(data.strand)
+        && isValidYearGroup(data.yearGroup)
+        && isValidLevel(data.levelReached)
+        && data.questionsAttempted is int && data.questionsAttempted >= 1 && data.questionsAttempted <= 100
+        && data.questionsCorrect is int && data.questionsCorrect >= 0 && data.questionsCorrect <= data.questionsAttempted
+        && data.starsEarned is int && data.starsEarned >= 0 && data.starsEarned <= 500
+        && data.source in ['classroom', 'home']
+        && isValidLanguage(data.languageUsed)
+        && data.completedAtIso is string && data.completedAtIso.size() >= 1 && data.completedAtIso.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidJoinCodeEntry(data) {
+      return data.keys().hasAll(['code', 'pupilId', 'teacherId', 'firstName', 'yearGroup', 'active', 'createdAt'])
+        && data.keys().hasOnly(['code', 'pupilId', 'teacherId', 'firstName', 'yearGroup', 'active', 'createdAt'])
+        && isValidJoinCode(data.code)
+        && isValidId(data.pupilId)
+        && isValidId(data.teacherId)
+        && data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 40
+        && isValidYearGroup(data.yearGroup)
+        && data.active is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidParentLink(data) {
+      return data.keys().hasAll(['parentUid', 'pupilId', 'teacherId', 'joinCode', 'createdAt'])
+        && data.keys().hasOnly(['parentUid', 'pupilId', 'teacherId', 'joinCode', 'createdAt'])
+        && isValidId(data.parentUid)
+        && isValidId(data.pupilId)
+        && isValidId(data.teacherId)
+        && isValidJoinCode(data.joinCode)
+        && data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // 1. TEACHERS COLLECTION (PII ISOLATED)
+    // =========================================================================
+    match /teachers/{teacherId} {
+      allow get: if isSignedIn() && isValidId(teacherId) && isOwner(teacherId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(teacherId)
+        && isOwner(teacherId)
+        && isValidTeacherProfile(incoming())
+        && incoming().uid == teacherId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(teacherId)
+        && isOwner(teacherId)
+        && isValidTeacherProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['pinHash', 'displayName', 'schoolName', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 2. PUPILS COLLECTION (TEACHER TIER 1 + LINKED PARENT TIER 2)
+    // =========================================================================
+    match /pupils/{pupilId} {
+      allow get: if isSignedIn()
+        && isValidId(pupilId)
+        && (existing().teacherId == request.auth.uid || isLinkedParent(pupilId));
+
+      allow list: if isSignedIn() && resource.data.teacherId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(pupilId)
+        && isValidPupilProfile(incoming())
+        && incoming().id == pupilId
+        && incoming().teacherId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/joinCodes/$(incoming().joinCode));
+
+      allow update: if isVerifiedUser()
+        && isValidId(pupilId)
+        && isValidPupilProfile(incoming())
+        && incoming().id == existing().id
+        && incoming().teacherId == existing().teacherId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Teacher full update of profile, join code, or classroom progress
+          (
+            existing().teacherId == request.auth.uid
+            && existsAfter(/databases/$(database)/documents/joinCodes/$(incoming().joinCode))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'firstName', 'yearGroup', 'preferredLanguage', 'joinCode',
+              'totalStars', 'currentStreak', 'bestStreak', 'totalAttempted', 'totalCorrect',
+              'unlockedLevels', 'adaptiveLevels', 'strandMastery', 'badges',
+              'lastPractisedAt', 'updatedAt'
+            ])
+          )
+          ||
+          // Tier 2: Linked Parent can ONLY sync practice progress & language for their own child
+          (
+            isLinkedParent(pupilId)
+            && incoming().firstName == existing().firstName
+            && incoming().yearGroup == existing().yearGroup
+            && incoming().joinCode == existing().joinCode
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalStars', 'currentStreak', 'bestStreak', 'totalAttempted', 'totalCorrect',
+              'unlockedLevels', 'adaptiveLevels', 'strandMastery', 'badges',
+              'preferredLanguage', 'lastPractisedAt', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(pupilId)
+        && existing().teacherId == request.auth.uid;
+
+      // =======================================================================
+      // 3. PUPIL PRACTICE LOGS SUBCOLLECTION (MASTER GATE VIA PARENT GET)
+      // =======================================================================
+      match /logs/{logId} {
+        allow get: if isSignedIn()
+          && isValidId(pupilId)
+          && isValidId(logId)
+          && (
+            get(/databases/$(database)/documents/pupils/$(pupilId)).data.teacherId == request.auth.uid
+            || isLinkedParent(pupilId)
+          );
+
+        allow list: if isSignedIn()
+          && isValidId(pupilId)
+          && (
+            get(/databases/$(database)/documents/pupils/$(pupilId)).data.teacherId == request.auth.uid
+            || isLinkedParent(pupilId)
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(pupilId)
+          && isValidId(logId)
+          && isValidPracticeLog(incoming())
+          && incoming().id == logId
+          && incoming().pupilId == pupilId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/pupils/$(pupilId))
+          && incoming().teacherId == get(/databases/$(database)/documents/pupils/$(pupilId)).data.teacherId
+          && (
+            incoming().teacherId == request.auth.uid
+            || (isLinkedParent(pupilId) && incoming().source == 'home')
+          );
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(pupilId)
+          && isValidId(logId)
+          && get(/databases/$(database)/documents/pupils/$(pupilId)).data.teacherId == request.auth.uid;
+      }
+    }
+
+    // =========================================================================
+    // 4. JOIN CODES COLLECTION (EXACT-CODE LOOKUP ONLY, ZERO ENUMERATION)
+    // =========================================================================
+    match /joinCodes/{code} {
+      allow get: if isSignedIn() && isValidJoinCode(code);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidJoinCode(code)
+        && isValidJoinCodeEntry(incoming())
+        && incoming().code == code
+        && incoming().teacherId == request.auth.uid
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/pupils/$(incoming().pupilId));
+
+      allow update: if isVerifiedUser()
+        && isValidJoinCode(code)
+        && isValidJoinCodeEntry(incoming())
+        && existing().teacherId == request.auth.uid
+        && incoming().code == existing().code
+        && incoming().pupilId == existing().pupilId
+        && incoming().teacherId == existing().teacherId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['firstName', 'yearGroup', 'active']);
+
+      allow delete: if isVerifiedUser()
+        && isValidJoinCode(code)
+        && existing().teacherId == request.auth.uid;
+    }
+
+    // =========================================================================
+    // 5. PARENT LINKS COLLECTION (VERIFIED BY ACTIVE JOIN CODE)
+    // =========================================================================
+    match /parentLinks/{linkId} {
+      allow get: if isSignedIn()
+        && isValidId(linkId)
+        && (
+          (resource == null && linkId.size() > request.auth.uid.size() + 1 && linkId[0:request.auth.uid.size() + 1] == (request.auth.uid + '_'))
+          || (resource != null && (existing().parentUid == request.auth.uid || existing().teacherId == request.auth.uid))
+        );
+
+      allow list: if isSignedIn() && resource.data.parentUid == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(linkId)
+        && isValidParentLink(incoming())
+        && incoming().parentUid == request.auth.uid
+        && linkId == (request.auth.uid + '_' + incoming().pupilId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/joinCodes/$(incoming().joinCode))
+        && get(/databases/$(database)/documents/joinCodes/$(incoming().joinCode)).data.active == true
+        && get(/databases/$(database)/documents/joinCodes/$(incoming().joinCode)).data.pupilId == incoming().pupilId
+        && get(/databases/$(database)/documents/joinCodes/$(incoming().joinCode)).data.teacherId == incoming().teacherId;
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(linkId)
+        && (existing().parentUid == request.auth.uid || existing().teacherId == request.auth.uid);
+    }
+  }
+}

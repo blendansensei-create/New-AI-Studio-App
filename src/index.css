@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-parchment: #F7F4EC;
+  --color-parchment-deep: #EFE9DA;
+  --color-ivory: #FFFDF9;
+  --color-forest: #1B4332;
+  --color-forest-hover: #143326;
+  --color-moss: #2D6A4F;
+  --color-sage: #EBF1EC;
+  --color-gold: #A67C2E;
+  --color-gold-soft: #F6EFE0;
+  --color-ink: #1C2621;
+  --color-ink-muted: #526058;
+  --color-hairline: #DED7C6;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-parchment);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Safe area utility for iPad / iOS standalone mode */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Subtle archival parchment paper grain */
+.bg-parchment-canvas {
+  background-color: #F7F4EC;
+  background-image: radial-gradient(rgba(27, 67, 50, 0.03) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
